@@ -40,7 +40,7 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 2rem;
+  scroll-padding-top: 7.5rem;
 }
 
 body {
@@ -164,11 +164,15 @@ body:has(.book-dialog[open]) .whatsapp-float {
 }
 
 .site-header {
+  position: sticky;
+  z-index: 10;
+  top: 0;
   min-height: 94px;
   display: flex;
   align-items: center;
   gap: 32px;
   border-bottom: 1px solid rgba(29, 48, 45, 0.1);
+  background: var(--paper);
 }
 
 .brand {
@@ -398,6 +402,27 @@ body:has(.book-dialog[open]) .whatsapp-float {
 
 .hero-button:hover:not(:disabled) {
   background: #e6ede5;
+}
+
+.header-cta-arrow,
+.button-primary:not(.checkout-primary-action) > span[aria-hidden="true"],
+.text-link > span[aria-hidden="true"],
+.hero-feature-link > span[aria-hidden="true"],
+.checkout-primary-action:not(.product-detail-checkout-action) .checkout-action-arrow {
+  display: inline-block;
+  animation: cta-arrow-drift 1.35s ease-in-out infinite;
+}
+
+@keyframes cta-arrow-drift {
+  0%,
+  68%,
+  100% {
+    transform: translate(0, 0);
+  }
+  76%,
+  84% {
+    transform: translate(2px, -1px);
+  }
 }
 
 .hero-text-link {
@@ -2027,7 +2052,7 @@ body:has(.book-dialog[open]) .whatsapp-float {
 }
 
 .dialog-purchase-bar.has-appeared .checkout-primary-action::before {
-  animation: checkout-button-sheen 1.35s ease-out 250ms 1 both;
+  animation: checkout-button-sheen 1.35s ease-out 250ms infinite both;
 }
 
 .dialog-close-row {
@@ -2200,7 +2225,7 @@ body:has(.book-dialog[open]) .whatsapp-float {
   content: "";
   pointer-events: none;
   transform: translateX(-160%) skewX(-18deg);
-  animation: checkout-button-sheen 1.35s ease-out 250ms 1 both;
+  animation: checkout-button-sheen 1.35s ease-out 250ms infinite both;
 }
 
 .checkout-action-label,
@@ -2222,7 +2247,7 @@ body:has(.book-dialog[open]) .whatsapp-float {
 }
 
 .product-detail-checkout-action .checkout-action-arrow {
-  animation: product-detail-checkout-arrow 5s ease-in-out infinite;
+  animation: cta-arrow-drift 1.35s ease-in-out infinite;
 }
 
 .product-detail-checkout-action:hover:not(:disabled) {
@@ -2237,10 +2262,6 @@ body:has(.book-dialog[open]) .whatsapp-float {
     rgba(255, 255, 255, 0.34),
     transparent
   );
-}
-
-.product-detail-checkout-action:hover:not(:disabled) .checkout-action-arrow {
-  animation-duration: 3.5s;
 }
 
 .product-detail-checkout-action:disabled {
@@ -2289,18 +2310,6 @@ body:has(.book-dialog[open]) .whatsapp-float {
   100% {
     opacity: 0;
     transform: translateX(420%) skewX(-18deg);
-  }
-}
-
-@keyframes product-detail-checkout-arrow {
-  0%,
-  62%,
-  100% {
-    transform: translateX(0);
-  }
-  68%,
-  76% {
-    transform: translateX(3px);
   }
 }
 
@@ -2565,6 +2574,10 @@ body:has(.book-dialog[open]) .whatsapp-float {
 }
 
 @media (max-width: 900px) {
+  html {
+    scroll-padding-top: 6rem;
+  }
+
   .page-shell {
     width: min(calc(100% - 48px), 1320px);
   }
@@ -3317,6 +3330,14 @@ body:has(.book-dialog[open]) .whatsapp-float {
 
   .checkout-action-arrow {
     transition: none;
+  }
+
+  .header-cta-arrow,
+  .button-primary:not(.checkout-primary-action) > span[aria-hidden="true"],
+  .text-link > span[aria-hidden="true"],
+  .hero-feature-link > span[aria-hidden="true"],
+  .checkout-primary-action:not(.product-detail-checkout-action) .checkout-action-arrow {
+    animation: none;
   }
 
   .product-detail-checkout-action::before,
