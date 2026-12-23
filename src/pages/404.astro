@@ -1,0 +1,18 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Page introuvable — PGD Digital"
+  description="La page demandée est introuvable. Retrouvez les livres numériques sur PGD Digital."
+  noIndex
+>
+  <main id="contenu" class="not-found">
+    <p class="eyebrow">Page introuvable</p>
+    <h1 class="font-display">Cette page n’est pas dans nos rayons.</h1>
+    <p>Revenez à la librairie pour découvrir les livres disponibles.</p>
+    <a class="button button-primary" href="/#catalogue">
+      Retourner à la librairie
+    </a>
+  </main>
+</BaseLayout>

@@ -1,0 +1,20 @@
+---
+import { Image } from "astro:assets";
+import logo from "../logo.png";
+---
+
+<header class="site-header">
+  <a class="brand" href="/" aria-label="PGD Digital, accueil">
+    <Image src={logo} alt="" class="brand-logo" loading="eager" />
+    <span class="brand-caption">La librairie des idées</span>
+  </a>
+  <nav class="main-nav" aria-label="Navigation principale">
+    <a href="/#catalogue">La sélection</a>
+    <a class="nav-approach" href="/#engagements">Notre approche</a>
+    <a href="/#questions">Aide</a>
+  </nav>
+  <a class="header-cta" href="/#catalogue">
+    <span>Explorer la boutique</span>
+    <span class="header-cta-arrow" aria-hidden="true">↗</span>
+  </a>
+</header>

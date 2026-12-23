@@ -1,0 +1,201 @@
+---
+import { Catalog } from "../../components/Catalog";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import {
+  ChariowError,
+  getCatalogProductById,
+  getPublicError,
+  isValidChariowProductId,
+} from "../../lib/chariow";
+import { formatProductPrice } from "../../lib/format-price";
+import {
+  descriptionBlocks,
+  publicBookName,
+  publicCategoryLabel,
+} from "../../lib/product-content";
+import { getProductPromotion } from "../../lib/product-pricing";
+import {
+  createProductStructuredData,
+  getProductSeoMetadata,
+  serializeJsonLd,
+} from "../../lib/product-seo";
+
+export const prerender = false;
+
+const productId = Astro.params.id;
+let product = null;
+let pageError: string | null = null;
+
+if (isValidChariowProductId(productId)) {
+  try {
+    product = await getCatalogProductById(productId);
+  } catch (error) {
+    if (!(error instanceof ChariowError)) {
+      throw error;
+    }
+
+    const publicError = getPublicError(error);
+    Astro.response.status = publicError.status;
+    Astro.response.headers.set("Cache-Control", "no-store");
+    pageError = publicError.message;
+  }
+}
+
+if (!product && !pageError) {
+  Astro.response.status = 404;
+  Astro.response.headers.set("Cache-Control", "no-store");
+} else if (product) {
+  Astro.response.headers.set(
+    "Cache-Control",
+    "public, max-age=0, s-maxage=60, stale-while-revalidate=300",
+  );
+}
+
+const productName = product
+  ? publicBookName(product.name) || product.name
+  : null;
+const productSeo = product && productName
+  ? getProductSeoMetadata(productName, product.description)
+  : null;
+const metaDescription = productSeo?.description ?? "";
+const pageTitle = productSeo
+  ? productSeo.title
+  : pageError
+    ? "Catalogue momentanément indisponible | PGD DIGITAL"
+    : "Ressource introuvable | PGD DIGITAL";
+const cover = product?.pictures.cover ?? product?.pictures.thumbnail ?? null;
+const categoryLabel = product
+  ? publicCategoryLabel(product.category.value, product.category.label)
+  : null;
+const promotion = product ? getProductPromotion(product) : null;
+const blocks = product ? descriptionBlocks(product.description) : [];
+const canonicalUrl = product && Astro.site
+  ? new URL(`/produits/${encodeURIComponent(product.id)}`, Astro.site).href
+  : null;
+const structuredDescription = blocks
+  .map((block) => block.type === "list" ? block.items.join(" ") : block.text)
+  .join(" ")
+  .trim();
+const productStructuredData =
+  product && productName && canonicalUrl && Astro.site
+    ? createProductStructuredData(product, {
+        canonicalUrl,
+        siteUrl: Astro.site.href.replace(/\/$/, ""),
+        productName,
+        description: structuredDescription,
+        category: categoryLabel,
+      })
+    : null;
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={metaDescription}
+  openGraphImage={cover}
+  openGraphImageAlt={cover && productName ? `Couverture de ${productName}` : undefined}
+  canonicalPath={product ? `/produits/${encodeURIComponent(product.id)}` : null}
+  noIndex={!product || Boolean(pageError)}
+>
+  {productStructuredData && (
+    <script
+      type="application/ld+json"
+      set:html={serializeJsonLd(productStructuredData)}
+    ></script>
+  )}
+  {product && productName ? (
+    <main id="contenu" class="product-page-main">
+      <nav class="product-breadcrumb" aria-label="Fil d’Ariane">
+        <a href="/#catalogue">La sélection</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{productName}</span>
+      </nav>
+
+      <article class="product-detail" aria-labelledby="product-page-title">
+        <div class="product-detail-cover">
+          {cover ? (
+            <img
+              src={cover}
+              alt={`Couverture de ${productName}`}
+              width="480"
+              height="600"
+              fetchpriority="high"
+              decoding="async"
+            />
+          ) : (
+            <span class="cover-missing">
+              <span class="cover-missing-mark" aria-hidden="true">PGD</span>
+              Couverture indisponible
+            </span>
+          )}
+        </div>
+
+        <div class="product-detail-copy">
+          {categoryLabel && <p class="product-category">{categoryLabel}</p>}
+          <h1 id="product-page-title" class="font-display">{productName}</h1>
+
+          <div class="product-detail-pricing">
+            <span
+              class="book-price"
+              aria-label={`Prix : ${product.is_free ? "gratuit" : formatProductPrice(product.pricing.current_price.value, product.pricing.current_price.currency)}`}
+            >
+              {product.is_free
+                ? "Gratuit"
+                : formatProductPrice(
+                    product.pricing.current_price.value,
+                    product.pricing.current_price.currency,
+                  )}
+            </span>
+            {promotion && (
+              <>
+                <del class="product-price-reference">
+                  {promotion.referencePrice}
+                </del>
+                <span class="product-discount">−{promotion.discount}</span>
+              </>
+            )}
+          </div>
+
+          {blocks.length > 0 ? (
+            <div class="product-detail-description">
+              {blocks.map((block) =>
+                block.type === "list" ? (
+                  <ul>
+                    {block.items.map((item) => <li>{item}</li>)}
+                  </ul>
+                ) : (
+                  <p>{block.text}</p>
+                ),
+              )}
+            </div>
+          ) : (
+            <p class="product-detail-description">
+              Aucune description n’est disponible pour cette ressource.
+            </p>
+          )}
+
+          <Catalog
+            client:load
+            initialBooks={[product]}
+            initialCursor={null}
+            initialError={null}
+            modalProductId={product.id}
+          />
+        </div>
+      </article>
+    </main>
+  ) : (
+    <main id="contenu" class="product-page-main product-page-error">
+      <p class="eyebrow">La sélection PGD DIGITAL</p>
+      <h1 class="font-display">
+        {pageError ? "La ressource est momentanément indisponible." : "Cette ressource est introuvable."}
+      </h1>
+      <p>
+        {pageError ??
+          "La ressource demandée n’est pas disponible dans notre sélection."}
+      </p>
+      <a class="button button-primary product-detail-action" href="/#catalogue">
+        Retourner à la sélection <span aria-hidden="true">↗</span>
+      </a>
+    </main>
+  )}
+</BaseLayout>
